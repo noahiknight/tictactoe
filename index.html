@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tic Tac Toe vs Computer</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+    }
+    .game {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 100px);
+      grid-template-rows: repeat(3, 100px);
+      gap: 10px;
+      margin: 20px auto;
+    }
+    .cell {
+      background: #eaeaea;
+      font-size: 2.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border-radius: 8px;
+      user-select: none;
+    }
+    .cell.disabled {
+      pointer-events: none;
+      opacity: 0.7;
+    }
+    .cell:hover { background: #ddd; }
+    .status { margin-bottom: 15px; font-size: 1.1rem; }
+    button {
+      padding: 8px 16px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="game">
+    <h1>Tic Tac Toe</h1>
+    <div class="status" id="status">You are X · Your turn</div>
+    <div class="board" id="board"></div>
+    <button onclick="resetGame()">Restart</button>
+  </div>
+
+  <script>
+    const boardElement = document.getElementById('board');
+    const statusElement = document.getElementById('status');
+
+    const HUMAN = 'X';
+    const COMPUTER = 'O';
+
+    let board = Array(9).fill('');
+    let gameActive = true;
+    let currentTurn = HUMAN; // HARD LOCK: human always starts
+
+    const winningCombos = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+
+    function createBoard() {
+      boardElement.innerHTML = '';
+      board.forEach((cell, index) => {
+        const cellDiv = document.createElement('div');
+        cellDiv.className = 'cell';
+        cellDiv.textContent = cell;
+
+        // Disable clicks when it's not the human's turn
+        if (currentTurn !== HUMAN || cell !== '') {
+          cellDiv.classList.add('disabled');
+        } else {
+          cellDiv.onclick = () => handleHumanMove(index);
+        }
+
+        boardElement.appendChild(cellDiv);
+      });
+    }
+
+    function handleHumanMove(index) {
+      if (!gameActive || currentTurn !== HUMAN) return;
+
+      board[index] = HUMAN;
+      currentTurn = COMPUTER;
+      createBoard();
+
+      if (checkWin(HUMAN)) {
+        statusElement.textContent = 'You win! 🎉';
+        gameActive = false;
+        return;
+      }
+
+      if (isDraw()) {
+        statusElement.textContent = "It's a draw!";
+        gameActive = false;
+        return;
+      }
+
+      statusElement.textContent = 'Computer thinking…';
+      setTimeout(computerMove, 500);
+    }
+
+    function computerMove() {
+      if (!gameActive) return;
+
+      const available = board
+        .map((v, i) => v === '' ? i : null)
+        .filter(v => v !== null);
+
+      const move = available[Math.floor(Math.random() * available.length)];
+      board[move] = COMPUTER;
+      currentTurn = HUMAN;
+      createBoard();
+
+      if (checkWin(COMPUTER)) {
+        statusElement.textContent = 'Computer wins 🤖';
+        gameActive = false;
+        return;
+      }
+
+      if (isDraw()) {
+        statusElement.textContent = "It's a draw!";
+        gameActive = false;
+        return;
+      }
+
+      statusElement.textContent = 'Your turn';
+    }
+
+    function checkWin(player) {
+      return winningCombos.some(combo =>
+        combo.every(i => board[i] === player)
+      );
+    }
+
+    function isDraw() {
+      return board.every(cell => cell !== '');
+    }
+
+    function resetGame() {
+      board = Array(9).fill('');
+      gameActive = true;
+      currentTurn = HUMAN;
+      statusElement.textContent = 'You are X · Your turn';
+      createBoard();
+    }
+
+    createBoard();
+  </script>
+</body>
+</html>
